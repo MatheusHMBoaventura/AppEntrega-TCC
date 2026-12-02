@@ -3385,7 +3385,16 @@ secao */
   const btnGeocodeOrderAddress = document.getElementById('btn-geocode-order-address');
   const inputOrderDeliveryAddress = document.getElementById('order-delivery-address');
   const orderCoordsStatus = document.getElementById('order-address-coords-status');
-  let orderDeliveryCoords = { lat: -23.5532, lng: -46.6572 };
+  const DEFAULT_ORDER_COORDS = { lat: -23.5532, lng: -46.6572 };
+  let orderDeliveryCoords = { ...DEFAULT_ORDER_COORDS };
+
+  // Se o endereço for editado depois de validado, as coordenadas antigas deixam de valer
+  if (inputOrderDeliveryAddress) {
+    inputOrderDeliveryAddress.addEventListener('input', () => {
+      orderDeliveryCoords = { ...DEFAULT_ORDER_COORDS };
+      if (orderCoordsStatus) orderCoordsStatus.innerText = '';
+    });
+  }
 
   if (btnGeocodeOrderAddress && inputOrderDeliveryAddress) {
     btnGeocodeOrderAddress.addEventListener('click', async () => {
@@ -3450,6 +3459,7 @@ secao */
         });
 
         formCreateOrder.reset();
+        orderDeliveryCoords = { ...DEFAULT_ORDER_COORDS };
         if (orderCoordsStatus) orderCoordsStatus.innerText = '';
         showToast('🎉 Frete publicado com sucesso! Já está visível para os entregadores.', 'success');
         switchTab('pedidos-loja');
