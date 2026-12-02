@@ -1,5 +1,5 @@
 -- ============================================================================
--- schema.sql: ESQUEMA COMPLETO DO MOTOHELP (gerado a partir de migrations/001 a 005)
+-- schema.sql: ESQUEMA COMPLETO DO MOTOHELP (gerado a partir de migrations/001 a 006)
 -- Não edite este arquivo à mão: altere as migrations e gere de novo com
 --   cat migrations/00*.sql > schema.sql  (mantendo este cabeçalho)
 -- Requer o ambiente do Supabase (schema auth, auth.uid(), papéis anon/authenticated).
@@ -48,18 +48,6 @@ CREATE TABLE IF NOT EXISTS public.merchants (
     cnpj_cpf VARCHAR(20) NOT NULL,
     category VARCHAR(100) NOT NULL,
     address TEXT NOT NULL,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
-
--- 4. TABELA DE CARTOES DE CREDITO
-CREATE TABLE IF NOT EXISTS public.cards (
-    id BIGSERIAL PRIMARY KEY,
-    user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
-    brand VARCHAR(50) NOT NULL,
-    number VARCHAR(30) NOT NULL,
-    holder VARCHAR(255) NOT NULL,
-    expiry VARCHAR(7) NOT NULL,
-    is_default INTEGER DEFAULT 0 CHECK (is_default IN (0, 1)),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -122,15 +110,12 @@ CREATE TABLE IF NOT EXISTS public.audit_logs (
 
 -- INDICES
 CREATE INDEX IF NOT EXISTS idx_rides_user_id ON public.rides(user_id);
-CREATE INDEX IF NOT EXISTS idx_cards_user_id ON public.cards(user_id);
 CREATE INDEX IF NOT EXISTS idx_places_user_id ON public.places(user_id);
 CREATE INDEX IF NOT EXISTS idx_orders_status ON public.orders(status);
 CREATE INDEX IF NOT EXISTS idx_orders_driver_id ON public.orders(driver_id);
 CREATE INDEX IF NOT EXISTS idx_orders_merchant_id ON public.orders(merchant_id);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_action ON public.audit_logs(action);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_table_name ON public.audit_logs(table_name);
-
-
 
 -- ============================================================================
 -- MIGRATION: 002_enable_rls_and_policies.sql
@@ -266,40 +251,6 @@ CREATE POLICY "merchants_update_policy" ON public.merchants
     WITH CHECK (user_id = auth.uid() OR public.is_admin());
 
 -- ============================================================================
--- 4. TABELA: public.cards (Dados Financeiros - Isolamento Estrito)
--- ============================================================================
-ALTER TABLE public.cards ENABLE ROW LEVEL SECURITY;
-
--- SELECT: Usuário só enxerga seus próprios cartões
-DROP POLICY IF EXISTS "cards_select_policy" ON public.cards;
-CREATE POLICY "cards_select_policy" ON public.cards
-    FOR SELECT
-    TO authenticated
-    USING (user_id = auth.uid());
-
--- INSERT: Usuário só pode cadastrar cartão para sua própria conta
-DROP POLICY IF EXISTS "cards_insert_policy" ON public.cards;
-CREATE POLICY "cards_insert_policy" ON public.cards
-    FOR INSERT
-    TO authenticated
-    WITH CHECK (user_id = auth.uid());
-
--- UPDATE: Usuário só pode alterar cartões de sua própria conta
-DROP POLICY IF EXISTS "cards_update_policy" ON public.cards;
-CREATE POLICY "cards_update_policy" ON public.cards
-    FOR UPDATE
-    TO authenticated
-    USING (user_id = auth.uid())
-    WITH CHECK (user_id = auth.uid());
-
--- DELETE: Usuário só pode remover cartões de sua própria conta
-DROP POLICY IF EXISTS "cards_delete_policy" ON public.cards;
-CREATE POLICY "cards_delete_policy" ON public.cards
-    FOR DELETE
-    TO authenticated
-    USING (user_id = auth.uid());
-
--- ============================================================================
 -- 5. TABELA: public.places (Favoritos - Isolamento Estrito)
 -- ============================================================================
 ALTER TABLE public.places ENABLE ROW LEVEL SECURITY;
@@ -417,8 +368,6 @@ CREATE POLICY "audit_logs_insert_policy" ON public.audit_logs
 -- Nem o próprio usuário nem outros podem alterar ou apagar logs de auditoria
 DROP POLICY IF EXISTS "audit_logs_no_update" ON public.audit_logs;
 DROP POLICY IF EXISTS "audit_logs_no_delete" ON public.audit_logs;
-
-
 
 -- ============================================================================
 -- MIGRATION: 003_audit_triggers.sql
@@ -549,19 +498,11 @@ CREATE TRIGGER trg_audit_users
     AFTER INSERT OR UPDATE OR DELETE ON public.users
     FOR EACH ROW EXECUTE FUNCTION public.process_audit_trigger();
 
--- Trigger para CARDS (Dados bancários e cartões)
-DROP TRIGGER IF EXISTS trg_audit_cards ON public.cards;
-CREATE TRIGGER trg_audit_cards
-    AFTER INSERT OR UPDATE OR DELETE ON public.cards
-    FOR EACH ROW EXECUTE FUNCTION public.process_audit_trigger();
-
 -- Trigger para DELIVERY_DRIVERS (Veículos e documentos)
 DROP TRIGGER IF EXISTS trg_audit_delivery_drivers ON public.delivery_drivers;
 CREATE TRIGGER trg_audit_delivery_drivers
     AFTER INSERT OR UPDATE OR DELETE ON public.delivery_drivers
     FOR EACH ROW EXECUTE FUNCTION public.process_audit_trigger();
-
-
 
 -- ============================================================================
 -- MIGRATION: 004_permissions_and_grants.sql
@@ -570,7 +511,6 @@ CREATE TRIGGER trg_audit_delivery_drivers
 -- ============================================================================
 
 -- 1. REVOGAR PRIVILÉGIOS EXCESSIVOS DE TABELAS SENSÍVEIS PARA ANON
-REVOKE ALL ON public.cards FROM anon;
 REVOKE ALL ON public.delivery_drivers FROM anon;
 REVOKE ALL ON public.rides FROM anon;
 REVOKE ALL ON public.places FROM anon;
@@ -585,7 +525,6 @@ GRANT SELECT ON public.merchants TO anon;
 GRANT SELECT, INSERT, UPDATE ON public.users TO authenticated;
 GRANT SELECT, INSERT, UPDATE ON public.delivery_drivers TO authenticated;
 GRANT SELECT, INSERT, UPDATE ON public.merchants TO authenticated;
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.cards TO authenticated;
 GRANT SELECT, INSERT, DELETE ON public.places TO authenticated;
 GRANT SELECT, INSERT ON public.rides TO authenticated;
 GRANT SELECT, INSERT, UPDATE ON public.orders TO authenticated;
@@ -597,8 +536,6 @@ REVOKE UPDATE, DELETE, TRUNCATE ON public.audit_logs FROM authenticated, anon;
 
 -- Permissões em sequences para inserções com auto-incremento (BIGSERIAL)
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated;
-
-
 
 -- ============================================================================
 -- MIGRATION: 005_business_rules_hardening.sql
@@ -817,4 +754,16 @@ GRANT EXECUTE ON FUNCTION public.complete_order(BIGINT, TEXT) TO authenticated;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_qr_code_unique
     ON public.orders (qr_code) WHERE qr_code IS NOT NULL;
 
+-- ============================================================================
+-- MIGRATION: 006_remove_cards.sql
+-- Projeto: MotoHelp (AppEntrega-TCC)
+-- Descrição: remove o cadastro de cartões, retirado do escopo do app.
+--   Bancos novos já não criam a tabela (migrations 001 a 004 atualizadas).
+--   Em bancos que já tinham a tabela, este script apaga public.cards, suas
+--   políticas, o trigger de auditoria e a cópia antiga legacy_cards.
+-- ATENÇÃO: apaga os cartões gravados. Não tem como desfazer.
+-- ============================================================================
+
+DROP TABLE IF EXISTS public.cards CASCADE;
+DROP TABLE IF EXISTS public.legacy_cards CASCADE;
 

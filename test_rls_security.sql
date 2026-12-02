@@ -1,7 +1,7 @@
 -- ============================================================================
 -- SUÍTE DE TESTES DE SEGURANÇA E REGRAS DE NEGÓCIO (RLS, AUDITORIA, PEDIDOS)
 -- Projeto: MotoHelp (AppEntrega-TCC)
--- Pré-requisito: migrations 001 a 005 aplicadas e extensão pgTAP disponível.
+-- Pré-requisito: migrations 001 a 006 aplicadas e extensão pgTAP disponível.
 -- Execução: psql -f test_rls_security.sql  (ou SQL Editor do Supabase)
 -- Tudo roda dentro de uma transação e é desfeito no ROLLBACK final.
 --
@@ -27,7 +27,7 @@ DECLARE
 BEGIN
     DELETE FROM public.audit_logs WHERE user_id IN (uid_driver, uid_merchant, uid_driver_c, uid_admin);
     DELETE FROM public.orders WHERE merchant_id = uid_merchant OR driver_id IN (uid_driver, uid_driver_c);
-    DELETE FROM public.cards WHERE user_id IN (uid_driver, uid_merchant);
+    DELETE FROM public.places WHERE user_id IN (uid_driver, uid_merchant);
     DELETE FROM public.users WHERE id IN (uid_driver, uid_merchant, uid_driver_c, uid_admin);
 
     INSERT INTO public.users (id, name, email, phone, user_type) VALUES
@@ -36,9 +36,9 @@ BEGIN
         (uid_driver_c, 'Motorista Teste C', 'driver.c@test.com',   '11900000003', 'entregador'),
         (uid_admin,    'Admin Teste',       'admin@test.com',      NULL,          'admin');
 
-    INSERT INTO public.cards (user_id, brand, number, holder, expiry) VALUES
-        (uid_driver,   'Visa',       '•••• 1111', 'MOTORISTA A', '12/28'),
-        (uid_merchant, 'Mastercard', '•••• 2222', 'LOJISTA B',   '10/29');
+    INSERT INTO public.places (user_id, type, title, address, lat, lng) VALUES
+        (uid_driver,   'home', 'CASA MOTORISTA A', 'Rua A, 1', -23.55, -46.63),
+        (uid_merchant, 'work', 'LOJA B',           'Rua B, 2', -23.56, -46.64);
 
     INSERT INTO public.orders (id, merchant_id, store_name, pickup_address, delivery_address, customer_name, price, qr_code, status)
     VALUES (99901, uid_merchant, 'Loja B', 'Rua B, 100', 'Rua Cliente, 200', 'Cliente Teste', 'R$ 20,00', 'ENT-9990100001', 'available');
@@ -51,22 +51,22 @@ SELECT pg_temp.setup_security_tests();
 -- 1. RLS HABILITADO (4)
 -- ----------------------------------------------------------------------------
 SELECT ok(relrowsecurity, 'RLS habilitado em users')      FROM pg_class WHERE relname = 'users'      AND relnamespace = 'public'::regnamespace;
-SELECT ok(relrowsecurity, 'RLS habilitado em cards')      FROM pg_class WHERE relname = 'cards'      AND relnamespace = 'public'::regnamespace;
+SELECT ok(relrowsecurity, 'RLS habilitado em places')     FROM pg_class WHERE relname = 'places'     AND relnamespace = 'public'::regnamespace;
 SELECT ok(relrowsecurity, 'RLS habilitado em orders')     FROM pg_class WHERE relname = 'orders'     AND relnamespace = 'public'::regnamespace;
 SELECT ok(relrowsecurity, 'RLS habilitado em audit_logs') FROM pg_class WHERE relname = 'audit_logs' AND relnamespace = 'public'::regnamespace;
 
 -- ----------------------------------------------------------------------------
--- 2. ISOLAMENTO DE CARTÕES (3)
+-- 2. ISOLAMENTO DE LOCAIS SALVOS (3)
 -- ----------------------------------------------------------------------------
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claim.sub" TO '11111111-1111-1111-1111-111111111111';
 
-SELECT is((SELECT count(*)::INT FROM public.cards), 1, 'Motorista A vê apenas o próprio cartão');
-SELECT is((SELECT holder FROM public.cards LIMIT 1), 'MOTORISTA A', 'O cartão visível é o do Motorista A');
-UPDATE public.cards SET holder = 'HACKED' WHERE user_id = '22222222-2222-2222-2222-222222222222';
+SELECT is((SELECT count(*)::INT FROM public.places), 1, 'Motorista A vê apenas o próprio local salvo');
+SELECT is((SELECT title FROM public.places LIMIT 1), 'CASA MOTORISTA A', 'O local visível é o do Motorista A');
+DELETE FROM public.places WHERE user_id = '22222222-2222-2222-2222-222222222222';
 RESET ROLE;
-SELECT is((SELECT holder FROM public.cards WHERE user_id = '22222222-2222-2222-2222-222222222222'), 'LOJISTA B',
-          'Alteração do cartão de outro usuário é bloqueada pela RLS');
+SELECT is((SELECT title FROM public.places WHERE user_id = '22222222-2222-2222-2222-222222222222'), 'LOJA B',
+          'Exclusão do local salvo de outro usuário é bloqueada pela RLS');
 
 -- ----------------------------------------------------------------------------
 -- 3. ISOLAMENTO DE PERFIS (users) (1)

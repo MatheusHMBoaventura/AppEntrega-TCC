@@ -5,7 +5,6 @@
 -- ============================================================================
 
 -- 1. REVOGAR PRIVILÉGIOS EXCESSIVOS DE TABELAS SENSÍVEIS PARA ANON
-REVOKE ALL ON public.cards FROM anon;
 REVOKE ALL ON public.delivery_drivers FROM anon;
 REVOKE ALL ON public.rides FROM anon;
 REVOKE ALL ON public.places FROM anon;
@@ -20,7 +19,6 @@ GRANT SELECT ON public.merchants TO anon;
 GRANT SELECT, INSERT, UPDATE ON public.users TO authenticated;
 GRANT SELECT, INSERT, UPDATE ON public.delivery_drivers TO authenticated;
 GRANT SELECT, INSERT, UPDATE ON public.merchants TO authenticated;
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.cards TO authenticated;
 GRANT SELECT, INSERT, DELETE ON public.places TO authenticated;
 GRANT SELECT, INSERT ON public.rides TO authenticated;
 GRANT SELECT, INSERT, UPDATE ON public.orders TO authenticated;

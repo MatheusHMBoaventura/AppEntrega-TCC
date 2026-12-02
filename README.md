@@ -15,7 +15,7 @@ O MotoHelp é um aplicativo híbrido para Android de apoio a entregadores de mot
 
 O app não tem servidor próprio. O back-end é o Supabase (Auth, API REST e PostgreSQL), e a camada `www/db.js` (`UnifiedDatabaseManager`) concentra todo o acesso a dados.
 
-1. **Nuvem (Supabase/PostgreSQL):** perfis, pedidos, histórico, cartões (somente máscara), locais salvos e auditoria. A segurança é declarada no banco (RLS, GRANT/REVOKE e triggers), valendo mesmo para chamadas diretas à API.
+1. **Nuvem (Supabase/PostgreSQL):** perfis, pedidos, histórico, locais salvos e auditoria. A segurança é declarada no banco (RLS, GRANT/REVOKE e triggers), valendo mesmo para chamadas diretas à API.
 2. **Contingência local:** WebSQL quando disponível, senão `localStorage`. O modo é escolhido **uma única vez**, ao iniciar: se o SDK do Supabase carregou, as chaves existem e uma consulta de teste responde, o app usa a nuvem; senão, usa o banco local. Trata-se de um modelo "online com contingência local", não de offline-first.
 
 As bibliotecas Leaflet e supabase-js estão copiadas em `www/vendor/`, então o app abre mesmo sem acesso a CDN. Mapas (tiles), rotas (OSRM), SOS (Overpass) e geocodificação (Nominatim) continuam exigindo internet.
@@ -55,11 +55,11 @@ graph TD
 * **Aceite (RN03):** o `UPDATE` de aceite só afeta pedidos `available` sem entregador (filtro no app + política RLS + trigger `enforce_order_rules`). Um segundo aceite não altera o pedido.
 * **Conclusão (RN02):** a função `complete_order(p_order_id, p_qr_code)` bloqueia a linha (`SELECT ... FOR UPDATE`), confere entregador, status e QR Code, e só então marca `delivered`. Uma atualização direta para `delivered` é recusada pelo trigger, inclusive para o lojista.
 * **Dados do pedido:** preço, endereços, cliente e pacote só podem ser alterados pelo lojista enquanto o pedido está disponível. Lojista, código de entrega e entregador não podem ser trocados.
-* **Auditoria:** triggers `trg_audit_*` em `orders`, `users`, `cards` e `delivery_drivers` gravam `old_values`/`new_values` em JSONB na tabela `audit_logs`, que não aceita `UPDATE` nem `DELETE` de usuários. O app só pode inserir eventos com o próprio `user_id`.
+* **Auditoria:** triggers `trg_audit_*` em `orders`, `users` e `delivery_drivers` gravam `old_values`/`new_values` em JSONB na tabela `audit_logs`, que não aceita `UPDATE` nem `DELETE` de usuários. O app só pode inserir eventos com o próprio `user_id`.
 
 ## Segurança
 
-* **RLS** em todas as tabelas, com políticas baseadas em `auth.uid()`. Cada usuário vê o próprio perfil e apenas a contraparte dos pedidos em que participa; cartões, locais e histórico são estritamente do dono.
+* **RLS** em todas as tabelas, com políticas baseadas em `auth.uid()`. Cada usuário vê o próprio perfil e apenas a contraparte dos pedidos em que participa; locais e histórico são estritamente do dono.
 * **Sem elevação de privilégio:** `WITH CHECK` impede que um usuário vire `admin`; o trigger de cadastro também ignora `user_type = admin`.
 * **Menor privilégio:** o papel `anon` não acessa tabelas sensíveis; `authenticated` opera sob RLS.
 * **Senhas:** na nuvem, ficam no Supabase Auth (bcrypt), fora de `public.users`. No banco local de contingência, são gravadas com PBKDF2-HMAC-SHA256 (salt aleatório, 100.000 iterações). Hashes legados (SHA-256 sem salt ou texto puro) são regravados no próximo login.
@@ -68,7 +68,7 @@ graph TD
 
 ## Estrutura do banco
 
-Oito tabelas em `migrations/001_initial_schema.sql`: `users`, `delivery_drivers`, `merchants`, `orders`, `rides`, `cards`, `places` e `audit_logs`.
+Sete tabelas em `migrations/001_initial_schema.sql`: `users`, `delivery_drivers`, `merchants`, `orders`, `rides`, `places` e `audit_logs`. Bancos criados antes de 02/12/2026 rodam `migrations/006_remove_cards.sql` para apagar a antiga tabela de cartões.
 
 | Arquivo | Conteúdo |
 | --- | --- |
