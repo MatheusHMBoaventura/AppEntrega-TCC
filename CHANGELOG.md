@@ -73,10 +73,9 @@ Visão geral completa das funcionalidades implementadas, arquitetura do sistema,
 - Simulador de leitura para testes em emulador.
 - Entrada manual de código com validação.
 
-### 6. 💳 Carteira Virtual & Métodos de Pagamento
-- Exibição de saldo em conta.
-- Cadastro e salvamento de cartões de crédito (Visa, Mastercard, Amex) no SQLite/Supabase.
-- Seleção de cartão padrão.
+### 6. 💰 Carteira Virtual
+- Controle de ganhos e gastos com saldo, filtros e categorias.
+- Cada conta tem a própria carteira e o próprio histórico de manutenção no aparelho.
 
 ### 7. 📍 Lugares Salvos (Favoritos) & Histórico de Viagens
 - Inclusão e remoção de locais favoritos.
@@ -108,6 +107,10 @@ AppEntrega-TCC/
 ---
 
 ## 📜 Histórico de Modificações (Changelog)
+
+### Version 2.2.0 - 2026-12-02
+- Removido o cadastro de cartões ("Métodos de Pagamento"): tela, código, tabela local e tabela `cards` no Supabase. Bancos existentes rodam `migrations/006_remove_cards.sql`. Os testes pgTAP de isolamento agora usam `places` (continuam 33).
+- Carteira e manutenção da moto passam a ser guardadas por conta (chave com o id do usuário). Antes todas as contas do mesmo celular viam o mesmo saldo. Contas novas começam sem lançamentos de exemplo.
 
 ### Version 2.1.1 - 2026-11-25
 - **Correção crítica (modo nuvem):** ao fazer login, o `id` da linha de `delivery_drivers`/`merchants` sobrescrevia o UUID do usuário. Com isso o lojista não conseguia publicar fretes e o entregador não conseguia aceitá-los. O perfil agora é montado por `loadFullProfile`, que mantém o UUID.

@@ -303,15 +303,8 @@ class LocalSQLiteManager {
         date TEXT,
         price TEXT
       );`,
-      `CREATE TABLE IF NOT EXISTS cards (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        user_id TEXT,
-        brand TEXT,
-        number TEXT,
-        holder TEXT,
-        expiry TEXT,
-        is_default INTEGER
-      );`,
+      // o cadastro de cartões saiu do app: remove a tabela antiga se existir
+      `DROP TABLE IF EXISTS cards;`,
       `CREATE TABLE IF NOT EXISTS places (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         user_id TEXT,
@@ -411,14 +404,6 @@ class LocalSQLiteManager {
       ];
       for (const ride of mockRides) {
         await this.query('INSERT INTO rides (user_id, address, date, price) VALUES (?, ?, ?, ?)', ride);
-      }
-
-      const mockCards = [
-        [joaoId, 'visa', '•••• •••• •••• 4242', 'JOÃO SILVA', '12/30', 1],
-        [joaoId, 'mastercard', '•••• •••• •••• 9999', 'JOÃO SILVA', '08/29', 0]
-      ];
-      for (const card of mockCards) {
-        await this.query('INSERT INTO cards (user_id, brand, number, holder, expiry, is_default) VALUES (?, ?, ?, ?, ?, ?)', card);
       }
 
       const mockPlaces = [
@@ -656,24 +641,6 @@ class LocalSQLiteManager {
 
   async addRide(userId, address, date, price) {
     return await this.query('INSERT INTO rides (user_id, address, date, price) VALUES (?, ?, ?, ?)', [userId, address, date, price]);
-  }
-
-  async getCards(userId) {
-    const res = await this.query('SELECT * FROM cards WHERE user_id = ? ORDER BY is_default DESC, id DESC', [userId]);
-    return res.rows.toArray();
-  }
-
-  async addCard(userId, brand, number, holder, expiry) {
-    return await this.query('INSERT INTO cards (user_id, brand, number, holder, expiry, is_default) VALUES (?, ?, ?, ?, ?, ?)', [userId, brand, number, holder, expiry, 0]);
-  }
-
-  async setCardDefault(userId, cardId) {
-    await this.query('UPDATE cards SET is_default = 0 WHERE user_id = ?', [userId]);
-    return await this.query('UPDATE cards SET is_default = 1 WHERE user_id = ? AND id = ?', [userId, cardId]);
-  }
-
-  async deleteCard(userId, cardId) {
-    return await this.query('DELETE FROM cards WHERE user_id = ? AND id = ?', [userId, cardId]);
   }
 
   async getPlaces(userId) {
@@ -1274,83 +1241,6 @@ class UnifiedDatabaseManager {
       if (error) throw error;
     } else {
       return await this.sqlite.addRide(userId, address, date, price);
-    }
-  }
-
-  /* fluxos de cartoes */
-
-  async getCards(userId) {
-    if (this.isSupabaseMode) {
-      const { data, error } = await this.supabase
-          .from('cards')
-          .select('*')
-          .eq('user_id', userId)
-          .order('is_default', { ascending: false })
-          .order('id', { ascending: false });
-
-      if (error) throw error;
-      return data || [];
-    } else {
-      return await this.sqlite.getCards(userId);
-    }
-  }
-
-  async addCard(userId, brand, number, holder, expiry) {
-    if (this.isSupabaseMode) {
-      console.log('cadastrando cartao');
-      const { error } = await this.supabase
-          .from('cards')
-          .insert({
-            user_id: userId,
-            brand: brand,
-            number: number,
-            holder: holder,
-            expiry: expiry,
-            is_default: 0
-          });
-
-      if (error) throw error;
-    } else {
-      return await this.sqlite.addCard(userId, brand, number, holder, expiry);
-    }
-  }
-
-  async setCardDefault(userId, cardId) {
-    if (this.isSupabaseMode) {
-      console.log(`alterando padrao cartao ${cardId}`);
-      // zera definicao padrao de todos os cartoes
-      const { error: resetErr } = await this.supabase
-          .from('cards')
-          .update({ is_default: 0 })
-          .eq('user_id', userId);
-
-      if (resetErr) throw resetErr;
-
-      // define cartao como padrao
-      const { error: setErr } = await this.supabase
-          .from('cards')
-          .update({ is_default: 1 })
-          .eq('user_id', userId)
-          .eq('id', cardId);
-
-      if (setErr) throw setErr;
-    } else {
-      return await this.sqlite.setCardDefault(userId, cardId);
-    }
-  }
-
-  async deleteCard(userId, cardId) {
-    if (this.isSupabaseMode) {
-      console.log(`removendo cartao ${cardId}`);
-      const { error } = await this.supabase
-          .from('cards')
-          .delete()
-          .eq('user_id', userId)
-          .eq('id', cardId);
-
-      if (error) throw error;
-    } else {
-      return await this.sqlite.deleteCard(userId, cardId);
     }
   }
 

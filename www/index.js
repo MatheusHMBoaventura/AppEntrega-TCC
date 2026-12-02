@@ -1,7 +1,7 @@
 /* secao
  * indexjs logica e estado do aplicativo de mobilidade urbana
  * features interactive map autocomplete active ride simulation
- * payments manager modals sqlitewebsql integration
+ * modals sqlitewebsql integration
 secao */
 
 const initApp = () => {
@@ -18,7 +18,6 @@ secao */
     activeUser: null,
     
     // cartoes de pagamento salvos carregados do sqlite
-    cards: [],
     
     // lugares salvos carregados do sqlite
     savedPlaces: [],
@@ -99,8 +98,6 @@ secao */
     routeEndText: document.getElementById('route-end-text'),
     categoryCards: document.querySelectorAll('.category-card'),
     btnConfirmRide: document.getElementById('btn-confirm-ride'),
-    btnSheetPaymentSelect: document.getElementById('btn-sheet-payment-select'),
-    sheetSelectedPayment: document.getElementById('sheet-selected-payment'),
     
     // bottom sheet corrida ativa
     tripStatusSheet: document.getElementById('trip-status-sheet'),
@@ -122,7 +119,6 @@ secao */
     // modais e formularios
     modals: document.querySelectorAll('.modal'),
     modalEditProfile: document.getElementById('modal-edit-profile'),
-    modalPayments: document.getElementById('modal-payments'),
     modalSavedPlaces: document.getElementById('modal-saved-places'),
     modalSettings: document.getElementById('modal-settings'),
     modalPrivacy: document.getElementById('modal-privacy'),
@@ -131,7 +127,6 @@ secao */
     
     // botoes do menu lateral
     menuBtnEditProfile: document.getElementById('menu-btn-edit-profile'),
-    menuBtnPayments: document.getElementById('menu-btn-payments'),
     menuBtnSavedPlaces: document.getElementById('menu-btn-saved-places'),
     menuBtnSettings: document.getElementById('menu-btn-settings'),
     menuBtnPrivacy: document.getElementById('menu-btn-privacy'),
@@ -151,19 +146,6 @@ secao */
     toggleSounds: document.getElementById('toggle-sounds'),
     
     // cartoes
-    paymentCardsList: document.getElementById('payment-cards-list'),
-    btnToggleAddCard: document.getElementById('btn-toggle-add-card'),
-    addCardFormWrapper: document.getElementById('add-card-form-wrapper'),
-    formAddCard: document.getElementById('form-add-card'),
-    inputCardNumber: document.getElementById('input-card-number'),
-    inputCardHolder: document.getElementById('input-card-holder'),
-    inputCardExpiry: document.getElementById('input-card-expiry'),
-    inputCardCvv: document.getElementById('input-card-cvv'),
-    previewCardBg: document.getElementById('preview-card-bg'),
-    previewCardBrand: document.getElementById('preview-card-brand'),
-    previewCardNumber: document.getElementById('preview-card-number'),
-    previewCardHolder: document.getElementById('preview-card-holder'),
-    previewCardExpiry: document.getElementById('preview-card-expiry'),
 
     // tela de autenticacao login cadastro
     authScreen: document.getElementById('auth-screen'),
@@ -1322,11 +1304,6 @@ secao */
     openModal('edit-profile');
   });
 
-  dom.menuBtnPayments.addEventListener('click', () => {
-    closeProfileDrawer();
-    openModal('payments');
-  });
-
   dom.menuBtnSavedPlaces.addEventListener('click', () => {
     closeProfileDrawer();
     openModal('saved-places');
@@ -1908,12 +1885,6 @@ secao */
     }
   }
 
-  if (dom.btnSheetPaymentSelect) {
-    dom.btnSheetPaymentSelect.addEventListener('click', () => {
-      openModal('payments');
-    });
-  }
-
   /* secao
  * 8 sistema de modais e subtelas modals manager
 secao */
@@ -1932,10 +1903,7 @@ secao */
       targetModal.classList.add('active');
       playSystemSound();
       
-      if (modalId === 'payments') {
-        renderPaymentCardsList();
-        resetAddCardForm();
-      } else if (modalId === 'saved-places') {
+      if (modalId === 'saved-places') {
         renderSavedPlacesList();
       } else if (modalId === 'wallet') {
         renderWalletUI();
@@ -2079,34 +2047,17 @@ secao */
       .replace(/'/g, '&#039;');
   }
 
+  // Cada conta tem a própria carteira: a chave leva o id do usuário logado.
+  // Antes a chave era global e todas as contas do aparelho viam o mesmo saldo.
+  function userStorageKey(base) {
+    const user = AppState.activeUser;
+    return user && user.id ? `${base}_${user.id}` : `${base}_anon`;
+  }
+
   function getFinancasData() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY_FINANCAS);
-      if (!raw) {
-        // Dados de exemplo amigáveis para primeiro uso
-        const initial = {
-          transactions: [
-            {
-              id: 'tx_demo_1',
-              type: 'receita',
-              category: 'Corridas / Fretes',
-              description: 'Ganhos de entregas do dia',
-              amount: 120.00,
-              date: new Date().toISOString().split('T')[0]
-            },
-            {
-              id: 'tx_demo_2',
-              type: 'despesa',
-              category: 'Gasolina / Combustível',
-              description: 'Abastecimento Posto BR',
-              amount: 25.00,
-              date: new Date().toISOString().split('T')[0]
-            }
-          ]
-        };
-        localStorage.setItem(STORAGE_KEY_FINANCAS, JSON.stringify(initial));
-        return initial;
-      }
+      const raw = localStorage.getItem(userStorageKey(STORAGE_KEY_FINANCAS));
+      if (!raw) return { transactions: [] };
       return JSON.parse(raw);
     } catch (e) {
       console.warn('Erro ao ler finanças do localStorage:', e);
@@ -2116,7 +2067,7 @@ secao */
 
   function saveFinancasData(data) {
     try {
-      localStorage.setItem(STORAGE_KEY_FINANCAS, JSON.stringify(data));
+      localStorage.setItem(userStorageKey(STORAGE_KEY_FINANCAS), JSON.stringify(data));
     } catch (e) {
       console.error('Erro ao gravar finanças:', e);
     }
@@ -2349,35 +2300,8 @@ secao */
 
   function getManutData() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY_MANUT);
-      if (!raw) {
-        // Dados de exemplo amigáveis para demonstrar
-        const initial = {
-          odometer: 17500,
-          records: [
-            {
-              id: 'manut_demo_1',
-              item: 'Pneu Traseiro',
-              kmRealizado: 17000,
-              cost: 400.00,
-              nextKm: 32000,
-              date: new Date().toISOString().split('T')[0],
-              notes: 'Pneu Pirelli novo - Borracharia do Zé'
-            },
-            {
-              id: 'manut_demo_2',
-              item: 'Óleo do Motor',
-              kmRealizado: 15000,
-              cost: 45.00,
-              nextKm: 18000,
-              date: new Date(Date.now() - 30 * 86400000).toISOString().split('T')[0],
-              notes: 'Mobil 10W30 + Troca de filtro'
-            }
-          ]
-        };
-        localStorage.setItem(STORAGE_KEY_MANUT, JSON.stringify(initial));
-        return initial;
-      }
+      const raw = localStorage.getItem(userStorageKey(STORAGE_KEY_MANUT));
+      if (!raw) return { odometer: 0, records: [] };
       return JSON.parse(raw);
     } catch (e) {
       console.warn('Erro ao ler manutenção do localStorage:', e);
@@ -2387,7 +2311,7 @@ secao */
 
   function saveManutData(data) {
     try {
-      localStorage.setItem(STORAGE_KEY_MANUT, JSON.stringify(data));
+      localStorage.setItem(userStorageKey(STORAGE_KEY_MANUT), JSON.stringify(data));
     } catch (e) {
       console.error('Erro ao gravar manutenção:', e);
     }
@@ -2702,190 +2626,6 @@ secao */
     const randomId = Math.floor(Math.random() * 70);
     dom.editAvatarPreview.src = `https://i.pravatar.cc/150?img=${randomId}`;
   });
-
-  /* secao
- * 10 submodal metodos de pagamento e preview 3d de cartoes credit card
-secao */
-  function renderPaymentCardsList() {
-    if (AppState.cards.length === 0) {
-      dom.paymentCardsList.innerHTML = '<div style="text-align:center; padding:20px; font-size:0.8rem; color:var(--color-text-muted);">Nenhum cartão cadastrado.</div>';
-      return;
-    }
-
-    dom.paymentCardsList.innerHTML = AppState.cards.map(card => `
-      <div class="payment-card-item">
-        <div class="card-item-left">
-          <div class="card-brand-icon ${getBrandClass(card.brand)}">
-            <i class="${getBrandIcon(card.brand)}"></i>
-          </div>
-          <div class="card-item-details">
-            <span class="card-masked-num">${escapeHtml(card.number)}</span>
-            ${card.is_default === 1 ? '<span class="card-default-badge">Padrão</span>' : ''}
-          </div>
-        </div>
-        <div class="card-actions-right">
-          ${card.is_default !== 1 ? `
-            <button class="btn-card-action btn-set-default" data-id="${card.id}" title="Definir como padrão">
-              <i class="fa-solid fa-star"></i>
-            </button>
-          ` : ''}
-          <button class="btn-card-action btn-delete-card" data-id="${card.id}" title="Excluir Cartão">
-            <i class="fa-regular fa-trash-can"></i>
-          </button>
-        </div>
-      </div>
-    `).join('');
-
-    // eventos nos botoes da lista de cartoes
-    dom.paymentCardsList.querySelectorAll('.btn-set-default').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const id = parseInt(btn.getAttribute('data-id'));
-        try {
-          await window.dbManager.setCardDefault(AppState.activeUser.id, id);
-          AppState.cards = await window.dbManager.getCards(AppState.activeUser.id);
-          renderPaymentCardsList();
-          updateSelectedPaymentOnSheet();
-          showToast('Cartão padrão alterado no SQLite!', 'success');
-        } catch (err) {
-          showToast(err.message, 'error');
-        }
-      });
-    });
-
-    dom.paymentCardsList.querySelectorAll('.btn-delete-card').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const id = parseInt(btn.getAttribute('data-id'));
-        
-        if (AppState.cards.length <= 1) {
-          showToast('Você deve manter ao menos um cartão de pagamento!', 'error');
-          return;
-        }
-        
-        try {
-          await window.dbManager.deleteCard(AppState.activeUser.id, id);
-          AppState.cards = await window.dbManager.getCards(AppState.activeUser.id);
-          
-          // se deletou o default define o primeiro como default
-          if (!AppState.cards.some(c => c.is_default === 1)) {
-            const firstId = AppState.cards[0].id;
-            await window.dbManager.setCardDefault(AppState.activeUser.id, firstId);
-            AppState.cards = await window.dbManager.getCards(AppState.activeUser.id);
-          }
-          
-          renderPaymentCardsList();
-          updateSelectedPaymentOnSheet();
-          showToast('Cartão removido do SQLite!', 'info');
-        } catch (err) {
-          showToast(err.message, 'error');
-        }
-      });
-    });
-  }
-
-  function updateSelectedPaymentOnSheet() {
-    const defaultCard = AppState.cards.find(c => c.is_default === 1);
-    if (defaultCard) {
-      const brandCapitalized = defaultCard.brand.charAt(0).toUpperCase() + defaultCard.brand.slice(1);
-      dom.sheetSelectedPayment.innerText = `${brandCapitalized} final ${defaultCard.number.slice(-4)}`;
-    } else {
-      dom.sheetSelectedPayment.innerText = 'Nenhum meio de pagamento';
-    }
-  }
-
-  dom.btnToggleAddCard.addEventListener('click', () => {
-    dom.addCardFormWrapper.classList.toggle('active');
-    dom.addCardFormWrapper.classList.toggle('hidden');
-    dom.btnToggleAddCard.innerHTML = dom.addCardFormWrapper.classList.contains('active') 
-      ? '<i class="fa-solid fa-xmark"></i> Cancelar'
-      : '<i class="fa-solid fa-plus"></i> Adicionar Novo Cartão';
-  });
-
-  dom.inputCardNumber.addEventListener('input', (e) => {
-    let value = e.target.value.replace(/\D/g, '');
-    
-    let brand = 'default';
-    if (value.startsWith('4')) brand = 'visa';
-    else if (value.startsWith('5')) brand = 'mastercard';
-    else if (value.startsWith('3')) brand = 'amex';
-
-    dom.previewCardBg.className = `credit-card-preview card-bg-${brand === 'mastercard' ? 'master' : brand}`;
-    dom.previewCardBrand.innerHTML = `<i class="${getBrandIcon(brand)}"></i>`;
-
-    let formatted = '';
-    for (let i = 0; i < value.length; i++) {
-      if (i > 0 && i % 4 === 0) formatted += ' ';
-      formatted += value[i];
-    }
-    e.target.value = formatted;
-    dom.previewCardNumber.innerText = formatted || '•••• •••• •••• ••••';
-  });
-
-  dom.inputCardHolder.addEventListener('input', (e) => {
-    dom.previewCardHolder.innerText = e.target.value.toUpperCase() || 'NOME COMPLETO';
-  });
-
-  dom.inputCardExpiry.addEventListener('input', (e) => {
-    let value = e.target.value.replace(/\D/g, '');
-    if (value.length > 2) {
-      value = value.substring(0, 2) + '/' + value.substring(2, 4);
-    }
-    e.target.value = value;
-    dom.previewCardExpiry.innerText = value || 'MM/AA';
-  });
-
-  dom.formAddCard.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    
-    const number = dom.inputCardNumber.value;
-    const holder = dom.inputCardHolder.value.toUpperCase();
-    const expiry = dom.inputCardExpiry.value;
-    
-    let brand = 'default';
-    if (number.startsWith('4')) brand = 'visa';
-    else if (number.startsWith('5')) brand = 'mastercard';
-    else if (number.startsWith('3')) brand = 'amex';
-
-    try {
-      // inserir no sqlite
-      const maskedNumber = `•••• •••• •••• ${number.slice(-4)}`;
-      await window.dbManager.addCard(AppState.activeUser.id, brand, maskedNumber, holder, expiry);
-      
-      // recarregar
-      AppState.cards = await window.dbManager.getCards(AppState.activeUser.id);
-      
-      renderPaymentCardsList();
-      resetAddCardForm();
-      showToast('Cartão inserido no SQLite!', 'success');
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
-  });
-
-  function resetAddCardForm() {
-    dom.formAddCard.reset();
-    dom.addCardFormWrapper.classList.remove('active');
-    dom.addCardFormWrapper.classList.add('hidden');
-    dom.btnToggleAddCard.innerHTML = '<i class="fa-solid fa-plus"></i> Adicionar Novo Cartão';
-    
-    dom.previewCardBg.className = 'credit-card-preview card-bg-default';
-    dom.previewCardBrand.innerHTML = '<i class="fa-regular fa-credit-card"></i>';
-    dom.previewCardNumber.innerText = '•••• •••• •••• ••••';
-    dom.previewCardHolder.innerText = 'NOME COMPLETO';
-    dom.previewCardExpiry.innerText = 'MM/AA';
-  }
-
-  function getBrandIcon(brand) {
-    switch (brand) {
-      case 'visa': return 'fa-brands fa-cc-visa brand-visa';
-      case 'mastercard': return 'fa-brands fa-cc-mastercard brand-mastercard';
-      case 'amex': return 'fa-brands fa-cc-amex brand-amex';
-      default: return 'fa-regular fa-credit-card';
-    }
-  }
-
-  function getBrandClass(brand) {
-    return brand ? `brand-${brand}` : '';
-  }
 
   /* secao
  * 11 submodal lugares salvos saved places data manager
@@ -4388,7 +4128,6 @@ secao */
     // carregar todas as informacoes do sqlite exclusivas do id deste usuario
     try {
       AppState.rides = await window.dbManager.getRides(user.id);
-      AppState.cards = await window.dbManager.getCards(user.id);
       AppState.savedPlaces = await window.dbManager.getPlaces(user.id);
     } catch (err) {
       console.error('erro ao carregar dados do usuario', err);
@@ -4420,9 +4159,6 @@ secao */
     dom.inputProfileEmail.value = user.email;
     dom.inputProfilePhone.value = user.phone;
     dom.editAvatarPreview.src = user.avatar;
-
-    // renderizar listas do usuario
-    renderPaymentCardsList();
 
     // Alternar visibilidade das abas baseadas no perfil
     const entregadorTabs = document.querySelectorAll('.role-entregador');

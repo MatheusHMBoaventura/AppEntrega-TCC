@@ -44,18 +44,6 @@ CREATE TABLE IF NOT EXISTS public.merchants (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- 4. TABELA DE CARTOES DE CREDITO
-CREATE TABLE IF NOT EXISTS public.cards (
-    id BIGSERIAL PRIMARY KEY,
-    user_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
-    brand VARCHAR(50) NOT NULL,
-    number VARCHAR(30) NOT NULL,
-    holder VARCHAR(255) NOT NULL,
-    expiry VARCHAR(7) NOT NULL,
-    is_default INTEGER DEFAULT 0 CHECK (is_default IN (0, 1)),
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
-
 -- 5. TABELA DE LOCAIS FAVORITOS
 CREATE TABLE IF NOT EXISTS public.places (
     id BIGSERIAL PRIMARY KEY,
@@ -115,7 +103,6 @@ CREATE TABLE IF NOT EXISTS public.audit_logs (
 
 -- INDICES
 CREATE INDEX IF NOT EXISTS idx_rides_user_id ON public.rides(user_id);
-CREATE INDEX IF NOT EXISTS idx_cards_user_id ON public.cards(user_id);
 CREATE INDEX IF NOT EXISTS idx_places_user_id ON public.places(user_id);
 CREATE INDEX IF NOT EXISTS idx_orders_status ON public.orders(status);
 CREATE INDEX IF NOT EXISTS idx_orders_driver_id ON public.orders(driver_id);

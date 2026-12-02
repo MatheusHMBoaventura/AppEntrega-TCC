@@ -127,12 +127,6 @@ CREATE TRIGGER trg_audit_users
     AFTER INSERT OR UPDATE OR DELETE ON public.users
     FOR EACH ROW EXECUTE FUNCTION public.process_audit_trigger();
 
--- Trigger para CARDS (Dados bancários e cartões)
-DROP TRIGGER IF EXISTS trg_audit_cards ON public.cards;
-CREATE TRIGGER trg_audit_cards
-    AFTER INSERT OR UPDATE OR DELETE ON public.cards
-    FOR EACH ROW EXECUTE FUNCTION public.process_audit_trigger();
-
 -- Trigger para DELIVERY_DRIVERS (Veículos e documentos)
 DROP TRIGGER IF EXISTS trg_audit_delivery_drivers ON public.delivery_drivers;
 CREATE TRIGGER trg_audit_delivery_drivers

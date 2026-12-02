@@ -753,12 +753,6 @@
             </button>
           </li>
           <li>
-            <button class="menu-item-btn" id="menu-btn-payments">
-              <span class="menu-label">Métodos de Pagamento</span>
-              <i class="fa-solid fa-chevron-right"></i>
-            </button>
-          </li>
-          <li>
             <button class="menu-item-btn" id="menu-btn-saved-places">
               <span class="menu-label">Lugares Salvos</span>
               <i class="fa-solid fa-chevron-right"></i>
@@ -818,80 +812,6 @@
             </div>
             <button type="submit" class="btn-primary">Salvar Alterações</button>
           </form>
-        </div>
-      </div>
-    </div>
-
-    <!-- ================= SUB-MODAL: MÉTODOS DE PAGAMENTO ================= -->
-    <div class="modal hidden" id="modal-payments">
-      <div class="modal-overlay"></div>
-      <div class="modal-wrapper">
-        <div class="modal-header">
-          <h3>Métodos de Pagamento</h3>
-          <button class="btn-close-modal"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-        <div class="modal-body">
-          <div class="payments-container">
-            <h4>Seus Cartões Salvos</h4>
-            <div class="cards-list" id="payment-cards-list">
-              <!-- Renderizado dinamicamente pelo JS -->
-            </div>
-
-            <!-- Adicionar Novo Cartão Form com Efeito Visual -->
-            <div class="add-card-section">
-              <button class="btn-secondary" id="btn-toggle-add-card">
-                <i class="fa-solid fa-plus"></i> Adicionar Novo Cartão
-              </button>
-              
-              <div id="add-card-form-wrapper" class="hidden-form hidden">
-                <!-- Visualização 3D do Cartão -->
-                <div class="credit-card-preview-container">
-                  <div class="credit-card-preview card-bg-visa" id="preview-card-bg">
-                    <div class="card-glow"></div>
-                    <div class="card-header-preview">
-                      <div class="card-chip"></div>
-                      <div class="card-brand-logo" id="preview-card-brand">
-                        <i class="fa-brands fa-cc-visa"></i>
-                      </div>
-                    </div>
-                    <div class="card-number-preview" id="preview-card-number">•••• •••• •••• ••••</div>
-                    <div class="card-footer-preview">
-                      <div class="card-holder-wrapper">
-                        <span class="card-label">TITULAR</span>
-                        <div class="card-holder-preview-val" id="preview-card-holder">NOME COMPLETO</div>
-                      </div>
-                      <div class="card-expiry-wrapper">
-                        <span class="card-label">VALIDADE</span>
-                        <div class="card-expiry-preview-val" id="preview-card-expiry">MM/AA</div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <form id="form-add-card" class="form-premium">
-                  <div class="form-group">
-                    <label for="input-card-number">Número do Cartão</label>
-                    <input type="text" id="input-card-number" placeholder="4000 1234 5678 9010" maxlength="19" required>
-                  </div>
-                  <div class="form-group">
-                    <label for="input-card-holder">Nome Impresso no Cartão</label>
-                    <input type="text" id="input-card-holder" placeholder="JOAO SILVA" required style="text-transform: uppercase;">
-                  </div>
-                  <div class="form-row">
-                    <div class="form-group col-6">
-                      <label for="input-card-expiry">Validade</label>
-                      <input type="text" id="input-card-expiry" placeholder="12/30" maxlength="5" required>
-                    </div>
-                    <div class="form-group col-6">
-                      <label for="input-card-cvv">CVV</label>
-                      <input type="password" id="input-card-cvv" placeholder="•••" maxlength="4" required>
-                    </div>
-                  </div>
-                  <button type="submit" class="btn-primary">Cadastrar Cartão</button>
-                </form>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     </div>
@@ -976,7 +896,6 @@
               <li><strong>Localização:</strong> usada para mostrar sua posição no mapa, traçar rotas e buscar postos e oficinas próximos.</li>
               <li><strong>Dados de perfil:</strong> nome, e-mail e telefone ficam visíveis apenas para o lojista ou entregador dos pedidos em que você participa.</li>
               <li><strong>Documentos do entregador:</strong> CPF, placa e CNH são usados apenas para habilitar o aceite de fretes.</li>
-              <li><strong>Cartões:</strong> o app guarda somente a bandeira, o titular e os 4 últimos dígitos, nunca o número completo.</li>
             </ul>
             <p>Para dúvidas ou exclusão de conta, entre em contato com o responsável pelo projeto.</p>
           </div>
@@ -1077,7 +996,7 @@
         </div>
         <div class="modal-body">
           
-          <!-- Balanço / Resumo dos 3 Cartões -->
+          <!-- Balanço / Resumo (3 indicadores) -->
           <div class="wallet-balance-card-v2">
             <div class="wallet-stat-item">
               <span class="stat-label"><i class="fa-solid fa-arrow-trend-up"></i> Ganhos</span>
